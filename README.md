@@ -94,3 +94,11 @@
 - **v3.0.0**（2026-10-21）：全新实现。结构无关合并 + `function_series` 兜底 + 逐日补零；
   失败必回退原生；宽松请求识别；鉴权双重保障；Shadow DOM 面板（预设 / 自定义区间 /
   按天明细 / KPI / 动态指标列 CSV / 全部区间探测）；无任何额外权限。
+
+## ⭐ Star History
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Enoogo/deepseek-usage-enhancer/reposcope/assets/reposcope/star-history-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Enoogo/deepseek-usage-enhancer/reposcope/assets/reposcope/star-history.svg" />
+  <img alt="Star History Chart" src="https://raw.githubusercontent.com/Enoogo/deepseek-usage-enhancer/reposcope/assets/reposcope/star-history.svg" />
+</picture>

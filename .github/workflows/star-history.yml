@@ -1,0 +1,242 @@
+name: Star history
+on:
+  watch:
+    types: [started]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main' && github.repository_owner == 'Enoogo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    concurrency:
+      group: star-history-snapshot
+      cancel-in-progress: false
+    steps:
+      - name: Append a UTC observation and render light and dark SVGs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          """Keep the history and both charts together in a single fast-forward commit."""
+          import base64
+          import html
+          import json
+          import math
+          import os
+          import time
+          from datetime import datetime, timezone, timedelta
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+
+          REPO = os.environ["GITHUB_REPOSITORY"]
+          ROOT = os.environ["GITHUB_API_URL"] + "/repos/" + REPO
+          BRANCH = "reposcope"
+          PREFIX = "assets/reposcope/star-history"
+          HEADER = "utc,stars,source\n"
+
+
+          def api(path, method="GET", body=None, accept="application/vnd.github+json"):
+              data = None if body is None else json.dumps(body).encode()
+              headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                         "Accept": accept, "Content-Type": "application/json"}
+              req = Request(ROOT + path, data=data, method=method, headers=headers)
+              for attempt in range(4):
+                  try:
+                      with urlopen(req, timeout=30) as response:
+                          return json.load(response)
+                  except (URLError, TimeoutError) as err:
+                      if (attempt == 3 or method != "GET" or
+                              isinstance(err, HTTPError) and err.code < 500 and err.code != 429):
+                          raise
+                      time.sleep(2 ** (attempt + 1))
+
+
+          def stamp(value):
+              return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
+          def load():
+              try:
+                  ref = api("/git/ref/heads/" + BRANCH)
+              except HTTPError as err:
+                  if err.code == 404:
+                      return None, None, HEADER
+                  raise
+              parent = ref["object"]["sha"]
+              tree = api("/git/commits/" + parent)["tree"]["sha"]
+              # Never replace a missing or damaged ledger on an existing branch.
+              file = api("/contents/" + PREFIX + ".csv?ref=" + parent)
+              if file.get("encoding") != "base64":
+                  file = api("/git/blobs/" + file["sha"])
+              return parent, tree, base64.b64decode(file["content"]).decode("ascii")
+
+
+          def parse(text):
+              if not text.startswith(HEADER) or not text.endswith("\n"):
+                  raise ValueError("Invalid history header or incomplete last row")
+              rows = []
+              for line in text.splitlines()[1:]:
+                  when, total, source = line.split(",")
+                  moment = stamp(when)
+                  if (not total.isdecimal() or source not in ("estimated", "observed")
+                          or rows and moment < rows[-1][0]
+                          or rows and rows[-1][2] == "observed" and source != "observed"):
+                      raise ValueError("Invalid history row")
+                  rows.append((moment, int(total), source))
+              return rows
+
+
+          def snapshot(text, info, now, initial):
+              total = info["stargazers_count"]
+              if type(total) is not int or total < 0:
+                  raise ValueError("Invalid star count")
+              if initial:
+                  # Current stargazers cannot tell us about stars removed before setup.
+                  times = []
+                  for page in range(1, (total + 99) // 100 + 1):
+                      stars = api(f"/stargazers?per_page=100&page={page}",
+                                  accept="application/vnd.github.star+json")
+                      times.extend(star["starred_at"] for star in stars)
+                  if len(times) == total:
+                      text += info["created_at"] + ",0,estimated\n"
+                      for count, when in enumerate(sorted(times), 1):
+                          text += f"{when},{count},estimated\n"
+              else:
+                  previous = parse(text)
+                  if not previous or previous[-1][2] != "observed":
+                      raise ValueError("No previous observation")
+                  last, value, _ = previous[-1]
+                  if last.date() == now.date() and value == total:
+                      return text
+              return text + f"{now:%Y-%m-%dT%H:%M:%SZ},{total},observed\n"
+
+
+          def chart(rows, dark):
+              bg, fg, muted, grid, line, accent = (
+                  ("#0d1117", "#f0f6fc", "#9daab9", "#29313b", "#54d6bc", "#ffca58") if dark else
+                  ("#ffffff", "#162336", "#576879", "#e2e8ee", "#008573", "#d28a0b"))
+              start, end = rows[0][0], rows[-1][0]
+              start = min(start, end - timedelta(days=1))
+              span = (end - start).total_seconds()
+              peak = max(1, max(row[1] for row in rows))
+              unit = 10 ** max(0, math.floor(math.log10(peak / 4)))
+              step = next(k * unit for k in (1, 2, 3, 5, 10) if k * unit * 4 >= peak)
+              top = max(2, math.ceil(peak / step)) * step
+              left, right, bottom = 88, 884, 238
+
+              def xy(t, count):
+                  return (round(left + (right-left) * (t-start).total_seconds()/span, 2),
+                          round(bottom - 162 * count/top, 2))
+
+              label = html.escape(REPO)
+              total = rows[-1][1]
+              out = [
+                  f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 310" width="920" height="310" role="img">',
+                  f'<title>{label} · {total:,} stars · {end:%Y-%m-%d} UTC</title>',
+                  f'<rect x=".5" y=".5" width="919" height="309" rx="14" fill="{bg}" stroke="{grid}"/>',
+                  '<g font-family="system-ui, sans-serif" font-size="14">',
+                  f'<path fill="{accent}" transform="translate(27 22)" d="M12 0l3.6 7.7 8.4 1.1-6.2 5.9 1.6 8.3-7.4-4-7.4 4 1.6-8.3L0 8.8l8.4-1.1Z"/>',
+                  f'<text x="64" y="40" fill="{fg}" font-weight="600" font-size="18">{label}</text>',
+                  f'<text x="890" y="41" text-anchor="end" font-size="22" font-weight="650" fill="{fg}">{total:,} {"star" if total == 1 else "stars"}</text>']
+              for tick in range(0, top + 1, step):
+                  _, y = xy(start, tick)
+                  out.append(f'<path d="M{left} {y}H{right}" stroke="{grid}"/>')
+                  out.append(f'<text x="75" y="{y+5}" fill="{muted}" text-anchor="end">{tick:,}</text>')
+              ticks = min(5, (end.date()-start.date()).days)
+              for i in range(ticks + 1):
+                  t = start + (end - start) * i / ticks
+                  x, _ = xy(t, 0)
+                  anchor = "end" if i == ticks else ("start" if i == 0 else "middle")
+                  out.append(f'<text x="{x}" y="262" fill="{muted}" text-anchor="{anchor}">{t:%Y-%m-%d}</text>')
+              # Dashed history before setup and across missed days is not a measured total.
+              x, y = xy(*rows[0][:2])
+              if len(rows) == 1:
+                  out.append(f'<path d="M{left} {y}H{x}" stroke="{muted}" stroke-dasharray="5 5"/>')
+              for estimated in (True, False):
+                  parts = []
+                  active = False
+                  for prev, row in zip(rows, rows[1:]):
+                      gap = (row[0].date() - prev[0].date()).days > 1 and prev[2] == "observed"
+                      if (prev[2] == "estimated" or gap) != estimated:
+                          active = False
+                          continue
+                      if not active:
+                          x, y = xy(*prev[:2])
+                          parts.append(f"M{x} {y}")
+                          active = True
+                      x, y = xy(*row[:2])
+                      parts.append(f"L{x} {y}" if gap else f"H{x}V{y}")
+                  if parts:
+                      dash = ' stroke-dasharray="6 5"' if estimated else ""
+                      out.append(f'<path d="{"".join(parts)}" stroke="{line}" stroke-width="3" stroke-linejoin="round" fill="none"{dash}/>')
+              x, y = xy(*rows[-1][:2])
+              out += [f'<circle cx="{x}" cy="{y}" r="5.5" fill="{line}" stroke="{bg}" stroke-width="2"/>',
+                      f'<path d="M30 288h28M164 288h28" fill="none" stroke="{line}" stroke-width="3"/>',
+                      f'<path d="M164 288h28" stroke="{bg}" stroke-width="4" stroke-dasharray="4 6"/>',
+                      f'<text x="66" y="293" fill="{muted}">Observed</text>',
+                      f'<text x="202" y="293" fill="{muted}">Estimated / gap</text>',
+                      f'<text x="890" y="293" text-anchor="end" fill="{muted}">Updated {end:%Y-%m-%d %H:%M} UTC</text>',
+                      '</g></svg>']
+              return "\n".join(out) + "\n"
+
+
+          def main():
+              parent, tree, old = load()
+              info = api("")
+              text = snapshot(old, info, datetime.now(timezone.utc), parent is None)
+              if text == old:
+                  print("Already recorded this count today.")
+                  return
+              rows = parse(text)
+              files = {".csv": text, ".svg": chart(rows, False), "-dark.svg": chart(rows, True)}
+              payload = {"tree": [{"path": PREFIX + ext, "mode": "100644", "type": "blob", "content": value}
+                                  for ext, value in files.items()]}
+              if tree:
+                  payload["base_tree"] = tree
+              new_tree = api("/git/trees", "POST", payload)
+              commit = api("/git/commits", "POST", {
+                  "message": f"Record {rows[-1][1]} stars on {rows[-1][0]:%Y-%m-%d} UTC",
+                  "tree": new_tree["sha"], "parents": [parent] if parent else []})
+              if parent:
+                  api("/git/refs/heads/" + BRANCH, "PATCH", {"sha": commit["sha"], "force": False})
+              else:
+                  api("/git/refs", "POST", {"ref": "refs/heads/" + BRANCH, "sha": commit["sha"]})
+              print("Recorded", rows[-1][1], "stars in", commit["sha"])
+
+
+          if __name__ == "__main__":
+              main()
+
+          PY
+
+  # Event triggers still work if GitHub suspends the independent timer.
+  timer:
+    if: >-
+      github.ref == 'refs/heads/main' && github.repository_owner == 'Enoogo' &&
+      (github.event_name != 'schedule' || endsWith(github.event.schedule, '* * 2'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Refresh the timer weekly or recover from inactivity
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/star-history-schedule.yml"
+          state=$(gh api "$endpoint" --jq .state)
+          echo "Timer state is $state"
+          if [[ "$state" == disabled_inactivity || ( "$state" == active && "$GITHUB_EVENT_NAME" == schedule ) ]]; then
+            gh api --method PUT "$endpoint/enable"
+          fi
