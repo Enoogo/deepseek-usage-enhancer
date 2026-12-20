@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 310" width="920" height="310" role="img">
-<title>Enoogo/deepseek-usage-enhancer · 1 stars · 2026-12-19 UTC</title>
+<title>Enoogo/deepseek-usage-enhancer · 1 stars · 2026-12-20 UTC</title>
 <rect x=".5" y=".5" width="919" height="309" rx="14" fill="#ffffff" stroke="#e2e8ee"/>
 <g font-family="system-ui, sans-serif" font-size="14">
 <path fill="#d28a0b" transform="translate(27 22)" d="M12 0l3.6 7.7 8.4 1.1-6.2 5.9 1.6 8.3-7.4-4-7.4 4 1.6-8.3L0 8.8l8.4-1.1Z"/>
@@ -12,16 +12,17 @@
 <path d="M88 76.0H884" stroke="#e2e8ee"/>
 <text x="75" y="81.0" fill="#576879" text-anchor="end">2</text>
 <text x="88.0" y="262" fill="#576879" text-anchor="start">2026-10-17</text>
-<text x="247.2" y="262" fill="#576879" text-anchor="middle">2026-10-29</text>
+<text x="247.2" y="262" fill="#576879" text-anchor="middle">2026-10-30</text>
 <text x="406.4" y="262" fill="#576879" text-anchor="middle">2026-11-11</text>
 <text x="565.6" y="262" fill="#576879" text-anchor="middle">2026-11-24</text>
-<text x="724.8" y="262" fill="#576879" text-anchor="middle">2026-12-06</text>
-<text x="884.0" y="262" fill="#576879" text-anchor="end">2026-12-19</text>
-<path d="M88.0 238.0H88.02V157.0H884.0V157.0" stroke="#008573" stroke-width="3" stroke-linejoin="round" fill="none" stroke-dasharray="6 5"/>
+<text x="724.8" y="262" fill="#576879" text-anchor="middle">2026-12-07</text>
+<text x="884.0" y="262" fill="#576879" text-anchor="end">2026-12-20</text>
+<path d="M88.0 238.0H88.02V157.0H873.05V157.0" stroke="#008573" stroke-width="3" stroke-linejoin="round" fill="none" stroke-dasharray="6 5"/>
+<path d="M873.05 157.0H884.0V157.0" stroke="#008573" stroke-width="3" stroke-linejoin="round" fill="none"/>
 <circle cx="884.0" cy="157.0" r="5.5" fill="#008573" stroke="#ffffff" stroke-width="2"/>
 <path d="M30 288h28M164 288h28" fill="none" stroke="#008573" stroke-width="3"/>
 <path d="M164 288h28" stroke="#ffffff" stroke-width="4" stroke-dasharray="4 6"/>
 <text x="66" y="293" fill="#576879">Observed</text>
 <text x="202" y="293" fill="#576879">Estimated / gap</text>
-<text x="890" y="293" text-anchor="end" fill="#576879">Updated 2026-12-19 16:13 UTC</text>
+<text x="890" y="293" text-anchor="end" fill="#576879">Updated 2026-12-20 13:26 UTC</text>
 </g></svg>
