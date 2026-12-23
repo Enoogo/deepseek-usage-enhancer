@@ -98,7 +98,7 @@
 ## ⭐ Star History
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Enoogo/deepseek-usage-enhancer/reposcope/assets/reposcope/star-history-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Enoogo/deepseek-usage-enhancer/reposcope/assets/reposcope/star-history.svg" />
-  <img alt="Star History Chart" src="https://raw.githubusercontent.com/Enoogo/deepseek-usage-enhancer/reposcope/assets/reposcope/star-history.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Enoogo/star-history/data/data/deepseek-usage-enhancer/star-history-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Enoogo/star-history/data/data/deepseek-usage-enhancer/star-history.svg" />
+  <img alt="Star History Chart" src="https://raw.githubusercontent.com/Enoogo/star-history/data/data/deepseek-usage-enhancer/star-history.svg" />
 </picture>
